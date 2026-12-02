@@ -1,0 +1,49 @@
+[Unit]
+Description=Siber101 QR demosu
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+WorkingDirectory=/opt/siber101
+ExecStart=/usr/bin/python3 /opt/siber101/app.py
+Environment=PORT=8765
+Environment=PYTHONUNBUFFERED=1
+# RESET_TOKEN (ve isteğe bağlı IPINFO_TOKEN) burada DEĞİL, yalnızca root'un okuyabildiği
+# bu dosyada durur; Environment= satırları sunucudaki herkese `systemctl show` ile görünür.
+#   sudo install -m 600 /dev/null /etc/siber101.env
+#   echo "RESET_TOKEN=$(openssl rand -hex 24)" | sudo tee /etc/siber101.env >/dev/null
+EnvironmentFile=/etc/siber101.env
+DynamicUser=yes
+Restart=on-failure
+UMask=0077
+
+# Sertleştirme: süreç yalnızca dosyaları okuyup ağa çıkabilsin
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectProc=invisible
+ProcSubset=pid
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+MemoryMax=256M
+TasksMax=300
+
+[Install]
+WantedBy=multi-user.target

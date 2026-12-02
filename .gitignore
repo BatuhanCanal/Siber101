@@ -1,0 +1,22 @@
+# Kişisel / projeyle ilgisiz belgeler
+*.pdf
+*TÜBİTAK*
+*TUBITAK*
+
+# Sunumlardan kaydedilen istatistikler (yalnızca yerelde kalsın)
+sunum-sonuclari/
+
+# Slayt için QR görseli (sunucu qr.svg'yi kullanıyor)
+qr-slayt.png
+
+# Gizli anahtarlar
+.env
+*.env
+
+# Python / editör
+__pycache__/
+*.pyc
+.venv/
+.vscode/
+.idea/
+.DS_Store

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Salonun Z raporu</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧾</text></svg>">
+<style>
+  :root {
+    --counter: #25282c;
+    --paper: #fbfbf7;
+    --ink: #262626;
+    --faint: #7a7a74;
+    --stamp: #b3261e;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--counter);
+    color: var(--ink);
+    font: clamp(16px, 1.35vw, 26px)/1.45 var(--mono);
+    display: grid; place-items: center;
+    padding: 2.5rem 2rem;
+  }
+  .paper {
+    width: min(78rem, 100%);
+    background: var(--paper);
+    padding: 2rem 2.5rem 2.5rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    gap: 1rem 3rem;
+  }
+  header { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .5rem 2rem; border-bottom: 1px dashed var(--faint); padding-bottom: .75rem; }
+  header h1 { margin: 0; font-size: 1.4em; letter-spacing: .08em; }
+  header p { margin: 0; color: var(--faint); }
+  header strong { color: var(--ink); }
+  .count { font-size: 7em; font-weight: 700; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .count-label { margin: .25rem 0 1.5rem; }
+  .facts p { margin: 0 0 .75rem; border-top: 1px dashed var(--faint); padding-top: .75rem; }
+  .facts b { color: var(--stamp); }
+  section h2 { font-size: 1em; margin: 0 0 .35rem; }
+  section + section { margin-top: 1.1rem; }
+  .bar { display: grid; grid-template-columns: 13ch 1fr 4ch; gap: 1ch; white-space: nowrap; }
+  .bar .k { overflow: hidden; text-overflow: ellipsis; }
+  .bar .b { overflow: hidden; letter-spacing: -.05em; }
+  .bar .n { text-align: right; font-variant-numeric: tabular-nums; }
+  .empty { color: var(--faint); }
+  .qr { display: block; width: min(11em, 100%); margin: 0 0 1rem; image-rendering: pixelated; }
+  .qr[hidden] { display: none; }
+  @media (max-width: 800px) { .paper { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main class="paper">
+  <header>
+    <h1>Salonun Z raporu</h1>
+    <p>Katıl: <strong id="host"></strong></p>
+  </header>
+  <div>
+    <img class="qr" id="qr" src="/qr.svg" alt="" hidden>
+    <div class="count" id="total">0</div>
+    <div class="count-label">kişi fişini aldı</div>
+    <div class="facts" id="facts"></div>
+  </div>
+  <div id="bars"></div>
+</main>
+<script>
+(() => {
+  document.getElementById("host").textContent = location.host;
+  const qr = document.getElementById("qr");
+  const showQr = () => { qr.hidden = !qr.naturalWidth; };  // qr.svg yoksa hiç görünmez
+  qr.onload = showQr;
+  if (qr.complete) showQr();
+  const SECTIONS = [["os", "İşletim sistemi"], ["brand", "Marka"], ["isp", "İnternet sağlayıcı"], ["city", "Şehir"]];
+  const WIDTH = 24;
+  const MAX_FACTS = 7;
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function render(s) {
+    document.getElementById("total").textContent = s.total;
+
+    const facts = document.getElementById("facts");
+    facts.textContent = "";
+    // Önem sırasına göre; ekrana en fazla MAX_FACTS tanesi sığar
+    const list = [];
+    const add = (n, text) => list.push([n, text]);
+    const ev = s.events || {};
+    const pct = n => "%" + Math.round(100 * n / s.total);
+    if (s.total) {
+      if (ev.typed) add(ev.typed + " kişi", " kutuya bir şey yazdı" + (ev.deleted ? ", " + ev.deleted + " tanesi sildi" : "") +
+        ". Gönder'e basan: " + (ev.sent || 0) + ". Hepsinin her harfi sayfa tarafından görüldü.");
+      if (ev.sensors) add(ev.sensors + " telefonun", " hareket sensörleri izin istenmeden okundu.");
+      if (ev.away) add(ev.away + " kişi", " sunum sırasında başka uygulamaya geçti. Sayfa bunu da gördü.");
+      if (s.fp_known >= 3) add(s.fp_unique + " / " + s.fp_known, " kişi çerezsiz, sadece tarayıcı parmak iziyle tek başına ayırt edilebiliyor.");
+      if (ev.no_adblock) add(pct(ev.no_adblock), " reklam engelleyicisiz geziyor: bütün izleyiciler serbest.");
+      if (ev.premium) add(pct(ev.premium), " “yüksek alım gücü” etiketi aldı.");
+      if (ev.outdated) add(ev.outdated + " cihaz", " artık güvenlik güncellemesi almayan bir sistemde.");
+      if (ev.returning) add(ev.returning + " kişi", " sayfayı ikinci kez açtı ve hatırlandı.");
+      if (s.battery_known) add(s.battery_low + " kişinin", " şarjı %20'nin altında. Pil seviyeni her site görebiliyor.");
+      const isp = s.isp.find(([name]) => name !== "Bilinmiyor");
+      if (isp) add(pct(isp[1]), " aynı sağlayıcıdan bağlı: " + isp[0] + ".");
+      add(pct(s.dark), " karanlık mod kullanıyor.");
+    }
+    for (const [n, text] of list.slice(0, MAX_FACTS)) {
+      const p = el("p"); p.append(el("b", "", n), text); facts.append(p);
+    }
+
+    const bars = document.getElementById("bars");
+    bars.textContent = "";
+    for (const [key, title] of SECTIONS) {
+      const sec = el("section");
+      sec.append(el("h2", "", title));
+      const rows = s[key] || [];
+      if (!rows.length) sec.append(el("div", "empty", "Henüz kimse yok"));
+      const max = Math.max(1, ...rows.map(r => r[1]));
+      for (const [k, n] of rows) {
+        const row = el("div", "bar");
+        const len = Math.max(1, Math.round(WIDTH * n / max));
+        row.append(el("span", "k", k), el("span", "b", "█".repeat(len) + "░".repeat(WIDTH - len)), el("span", "n", n));
+        sec.append(row);
+      }
+      bars.append(sec);
+    }
+  }
+
+  async function tick() {
+    try { render(await (await fetch("/api/stats", { cache: "no-store" })).json()); } catch (e) {}
+    setTimeout(tick, 2000);
+  }
+  tick();
+})();
+</script>
+</body>
+</html>

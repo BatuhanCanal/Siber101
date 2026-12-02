@@ -1,0 +1,913 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Fişin hazır</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧾</text></svg>">
+<style>
+  :root {
+    --counter: #bfc4ca;
+    --paper: #fbfbf7;
+    --ink: #262626;
+    --faint: #7a7a74;
+    --stamp: #b3261e;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --counter: #25282c; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--counter);
+    color: var(--ink);
+    font: 15px/1.5 var(--mono);
+    padding: max(2rem, env(safe-area-inset-top)) 1rem max(3rem, env(safe-area-inset-bottom));
+    min-height: 100vh;
+  }
+  [hidden] { display: none !important; }
+  .paper {
+    position: relative;
+    width: min(26rem, 100%);
+    margin: 0 auto;
+    background: var(--paper);
+    padding: 1.5rem 1.25rem 2rem;
+    box-shadow: 0 1px 0 rgba(0,0,0,.05), 0 12px 24px -12px rgba(0,0,0,.35);
+  }
+  .paper::before, .paper::after {
+    content: ""; position: absolute; left: 0; right: 0; height: 8px;
+  }
+  .paper::before {
+    bottom: 100%;
+    background: radial-gradient(circle at 50% 100%, var(--paper) 6px, transparent 6.5px) 0 0 / 14px 8px repeat-x;
+  }
+  .paper::after {
+    top: 100%;
+    background: radial-gradient(circle at 50% 0, var(--paper) 6px, transparent 6.5px) 0 0 / 14px 8px repeat-x;
+  }
+  header { text-align: center; }
+  header h1 { font-size: 1.35rem; letter-spacing: .12em; margin: 0 0 .25rem; }
+  header p { margin: 0; color: var(--faint); font-size: .85rem; }
+  hr { border: 0; border-top: 1px dashed var(--faint); margin: 1rem 0; }
+  h2 { font-size: .95rem; font-weight: 700; margin: 0 0 .5rem; }
+  .row { display: flex; align-items: baseline; gap: .4rem; margin: .15rem 0; }
+  .row .k { white-space: nowrap; }
+  .row .dots { flex: 1; border-bottom: 1px dotted var(--faint); transform: translateY(-.3em); min-width: 1rem; }
+  .row .v { text-align: right; overflow-wrap: anywhere; }
+  .row.wide { flex-wrap: wrap; }
+  .row.wide .v { flex-basis: 100%; }
+  .row.guess .v { text-align: left; padding-left: 1ch; }
+  .row.guess .v::before { content: "→ "; color: var(--stamp); }
+  .status { color: var(--faint); }
+  .total { font-size: 1.3rem; font-weight: 700; }
+  .stamp {
+    display: block;
+    width: fit-content;
+    margin: 1.5rem auto .5rem;
+    padding: .35rem .8rem;
+    border: 3px double var(--stamp);
+    color: var(--stamp);
+    font-weight: 700;
+    font-size: 1.05rem;
+    letter-spacing: .06em;
+    transform: rotate(-6deg);
+    opacity: 0;
+  }
+  .stamp.on { animation: thunk .35s cubic-bezier(.2,.9,.3,1.3) forwards; }
+  @keyframes thunk {
+    from { opacity: 0; transform: rotate(-6deg) scale(1.6); }
+    to   { opacity: .9; transform: rotate(-6deg) scale(1); }
+  }
+  .note, .small { font-size: .85rem; line-height: 1.6; }
+  .note p, .small p { margin: 0 0 .6rem; }
+  .small { color: var(--faint); margin-top: .6rem; }
+  .live::after { content: " ●"; color: var(--stamp); animation: blink 1s steps(2, start) infinite; }
+  @keyframes blink { to { visibility: hidden; } }
+
+  /* Deney kutusu */
+  form { display: flex; gap: .5rem; margin: .6rem 0; }
+  input, button { font: inherit; color: var(--ink); }
+  input {
+    flex: 1; min-width: 0;
+    padding: .5rem .6rem;
+    border: 1px dashed var(--ink); border-radius: 0;
+    background: #fff;
+    font-size: 16px; /* iOS'ta odaklanınca yakınlaştırmasın */
+  }
+  button {
+    padding: .5rem .8rem;
+    border: 1px solid var(--ink); border-radius: 0;
+    background: var(--ink); color: var(--paper);
+    cursor: pointer;
+  }
+  button.big { width: 100%; margin-top: .6rem; padding: .7rem; font-weight: 700; letter-spacing: .04em; }
+  .leak { border: 2px solid var(--stamp); padding: .6rem .7rem; margin-top: .6rem; }
+  .leak h3 { margin: 0 0 .4rem; font-size: .95rem; color: var(--stamp); }
+  .tl { font-size: 1.05rem; overflow-wrap: anywhere; margin: .2rem 0 .6rem; white-space: pre-wrap; }
+  .tl del { color: var(--stamp); text-decoration-thickness: 2px; }
+  .tl mark { background: #f3e2a9; color: inherit; }
+
+  /* Tekrar oynatma */
+  #ghost { position: fixed; inset: 0; z-index: 50; cursor: pointer; }
+  #ghost .bar {
+    position: fixed; left: 0; right: 0; top: 0;
+    padding: calc(.45rem + env(safe-area-inset-top, 0px)) 1rem .45rem;
+    background: var(--stamp); color: #fff; text-align: center;
+    font-weight: 700; font-size: .85rem;
+  }
+  #ghost .bar small { display: block; font-weight: 400; opacity: .9; }
+  #ghost .cap {
+    position: fixed; left: 50%; bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    background: rgba(0,0,0,.8); color: #fff; padding: .4rem .8rem; font-size: .85rem;
+    max-width: calc(100% - 2rem); text-align: center;
+  }
+  #finger {
+    position: fixed; z-index: 51; left: 0; top: 0;
+    width: 36px; height: 36px; margin: -18px 0 0 -18px;
+    border-radius: 50%; pointer-events: none;
+    border: 2px solid var(--stamp); background: rgba(179,38,30,.25);
+    transition: transform .08s, background .08s;
+  }
+  #finger.down { transform: scale(.75); background: rgba(179,38,30,.7); }
+
+  .barcode {
+    height: 44px; margin: 1.25rem 0 .25rem;
+    background: repeating-linear-gradient(90deg,
+      var(--ink) 0 2px, transparent 2px 4px, var(--ink) 4px 5px, transparent 5px 8px,
+      var(--ink) 8px 11px, transparent 11px 12px, var(--ink) 12px 13px, transparent 13px 16px);
+  }
+  footer { text-align: center; color: var(--faint); font-size: .8rem; }
+
+  /* Onay: basılana kadar fişin geri kalanı görünmez ve hiçbir şey ölçülmez */
+  body.gate main > :not(header, #consent) { display: none !important; }
+  #consent { border: 2px solid var(--ink); padding: .8rem .9rem; margin-top: .8rem; }
+  #consent h2 { margin-top: 0; }
+  #consent p { font-size: .9rem; line-height: 1.55; margin: 0 0 .6rem; }
+  #consent .small { margin: .7rem 0 0; }
+  #before { border-left: 3px solid var(--stamp); padding-left: .6rem; }
+  @media (prefers-reduced-motion: reduce) {
+    .stamp.on { animation: none; opacity: .9; }
+    .live::after { animation: none; }
+  }
+</style>
+</head>
+<body class="gate">
+<main class="paper">
+  <header>
+    <h1>SİBER101</h1>
+    <p>Gazi Siber Güvenlik Araştırma ve Geliştirme Topluluğu</p>
+    <p id="meta"></p>
+  </header>
+  <section id="consent">
+    <h2>Başlamadan önce</h2>
+    <p>Birazdan bu sayfa, girdiğin her sitenin senden izin istemeden öğrenebildiği bilgileri sana bir fiş olarak gösterecek.</p>
+    <p>Kişisel olarak hiçbir şey kaydedilmeyecek. Büyük ekranda yalnızca salonun toplam sayıları görünecek ve sunum bitince silinecek. Yazdıkların ve dokunuşların telefonundan çıkmayacak.</p>
+    <button class="big" id="consent-ok" type="button">Onaylıyorum, fişimi göster</button>
+    <p class="small">Onaylamazsan hiçbir şey ölçülmez; sayfayı kapatman yeterli.</p>
+  </section>
+  <p class="small" id="before">Bu kutuyu görmeden önce bile IP adresin ve tarayıcı bilgin, sayfayı açtığın anda sunucumuza ulaşmıştı; her sitede böyle olur. Gerçek siteler onayını beklemeden toplamaya başlar. Biz bekledik.</p>
+  <hr>
+  <div class="row"><span class="k">Bu web sayfası ×1</span><span class="dots"></span><span class="v">0,00 ₺</span></div>
+  <hr>
+  <h2>Karşılığında verdiklerin</h2>
+  <div id="list"><p class="status">Fiş yazdırılıyor…</p></div>
+  <hr>
+  <div class="row"><span class="k">Tarayıcının istediği izin</span><span class="dots"></span><span class="v">0</span></div>
+  <div class="row total"><span class="k">Toplam</span><span class="dots"></span><span class="v">0,00 ₺</span></div>
+  <span class="stamp" id="stamp">VERİNLE ÖDENDİ</span>
+
+  <section id="profile" data-att="Hakkında vardığımız sonuçlar" hidden>
+    <hr>
+    <h2>Hakkında vardığımız sonuçlar</h2>
+    <div id="guesses"></div>
+    <div class="row"><span class="k">Piyasadaki değerin</span><span class="dots"></span><span class="v">birkaç kuruş</span></div>
+    <div class="small">
+      <p>Tek kişinin verisi kuruşlar eder, ama milyarlarcası birleşince Google 2024'te yalnızca reklamdan 264 milyar dolar kazandı.</p>
+      <p>Orbitz 2012'de Mac kullanıcılarına daha pahalı otelleri öne çıkardı. Uber, şarjı azalan kullanıcıların yüksek fiyatı daha kolay kabul ettiğini açıkladı (bunu fiyatlamada kullanmadığını söylüyor).</p>
+    </div>
+  </section>
+
+  <section id="sensors" data-att="Sensörler" hidden>
+    <hr>
+    <h2 class="live">Şu an elindeki telefon</h2>
+    <div id="sensor-rows"></div>
+    <div class="small">
+      <p>Bu satırlar canlı: telefonunun hareket sensörleri hiçbir izin istenmeden okunuyor. Telefonu eğ, salla, masaya koy.</p>
+      <p>Newcastle Üniversitesi araştırmacıları 2017'de yalnızca bu sensörlerle telefona girilen 4 haneli PIN'i ilk denemede %70 doğrulukla tahmin etti.</p>
+    </div>
+  </section>
+
+  <section id="experiment" data-att="Deney kutusu" hidden>
+    <hr>
+    <h2>Küçük bir deney</h2>
+    <p class="note">Aşağıya e-postanı ya da aklına gelen herhangi bir şeyi yaz. <b>Ama gönderme.</b> İstersen yazdıktan sonra sil.</p>
+    <form id="form" autocomplete="on">
+      <input id="box" name="email" type="text" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="ornek@mail.com" aria-label="Deney kutusu">
+      <button type="submit">Gönder</button>
+    </form>
+    <div class="leak" id="leak" hidden>
+      <h3 id="leak-title"></h3>
+      <div class="tl" id="tl"></div>
+      <div id="leak-rows"></div>
+      <div class="small">
+        <p>Yazdıkların sunucumuza gitmedi, yalnızca senin ekranında duruyor. Ama gönderebilirdik: 2022'deki “Leaky Forms” araştırması, en popüler 100 bin sitenin binlercesinin forma yazılan e-postaları <b>Gönder'e basılmadan</b> Meta, TikTok gibi izleyicilere yolladığını buldu.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="replay-sec" hidden>
+    <hr>
+    <h2 class="live">Bu sayfada yaptıkların</h2>
+    <div id="replay-rows"></div>
+    <button class="big" id="replay" type="button">▶ Az önce yaptıklarını izle</button>
+    <div class="small">
+      <p>Hotjar, Microsoft Clarity, Yandex Metrica gibi “oturum kaydı” araçları milyonlarca sitede her dokunuşunu, kaydırmanı ve yazdığını aynen böyle kaydedip site sahibine video gibi izletiyor.</p>
+    </div>
+  </section>
+
+  <hr>
+  <div class="note">
+    <p>Başta sorduğumuz onay dışında tarayıcın senden hiçbir izin istemedi. Yukarıdakileri her siteye kendiliğinden söylüyor.</p>
+    <p>“Parmak izi” bu bilgilerin özetidir. Çerezleri silsen de çoğu zaman aynı çıkar; reklam ağları seni böyle tanır. Bazı tarayıcılar gizli sekmede bu izi bilerek bozar; seninkinin bozup bozmadığını gizli sekmede açıp kendin dene.</p>
+    <p>Biz bunları saklamıyoruz: kişi bazında hiçbir kayıt tutulmuyor, büyük ekrana yalnızca salonun toplamı gidiyor, o da sunum bitince siliniyor. Sıradan bir site bunları saklar, reklam ağlarıyla paylaşır ve seni başka sitelerde de tanır.</p>
+  </div>
+  <div class="small">
+    <p><b>Bu sayfa neyi nereye gönderdi?</b> Telefonunun markası, işletim sistemi, pil seviyesi, koyu tema kullanıp kullanmadığın ve parmak izinin kısa özeti, salonun toplamına eklenmek için sunucumuza gitti. Operatörünü bulmak için IP adresin ipinfo.io'ya soruldu. Yazdığın metin, dokunuşların ve sensör değerleri telefonundan hiç çıkmadı; sunucu yalnızca “yazdı mı, sildi mi” gibi evet/hayır bilgisini gördü. İstek kaydı (log) tutulmuyor, diske hiçbir şey yazılmıyor.</p>
+  </div>
+  <div class="barcode" aria-hidden="true"></div>
+  <footer>Teşekkür ederiz, yine bekleriz.</footer>
+</main>
+
+<div id="ghost" hidden><div class="bar">▶ TEKRAR OYNATILIYOR<small>Bu senin az önceki hareketlerin · durdurmak için dokun</small></div><div class="cap" id="cap" hidden></div></div>
+<div id="finger" hidden></div>
+
+<script>
+// Onay verilene kadar hiçbir şey çalışmaz: kayıt, ölçüm ve sunucu istekleri start() içinde.
+document.getElementById("consent-ok").addEventListener("click", () => {
+  document.getElementById("consent").remove();
+  document.body.classList.remove("gate");
+  scrollTo(0, 0);
+  start();
+}, { once: true });
+
+function start() {
+  const T0 = performance.now();
+  const now = () => performance.now() - T0;
+  const ua = navigator.userAgent;
+  const $ = id => document.getElementById(id);
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+
+  $("meta").textContent =
+    new Date().toLocaleString("tr-TR") + "   Fiş no " + String(Math.floor(Math.random() * 1e6)).padStart(6, "0");
+
+  function fmt(ms) {
+    const s = Math.round(ms / 1000);
+    return s >= 60 ? Math.floor(s / 60) + " dk " + (s % 60) + " sn" : s + " sn";
+  }
+
+  // ---------------------------------------------------------------------------
+  // Oturum kaydı: sayfa açıldığı andan itibaren dokunuş, kaydırma, yazma ve
+  // uygulamadan çıkma olaylarını yalnızca bellekte tutar. Hiçbir yere gönderilmez.
+  // ---------------------------------------------------------------------------
+  const rec = [];
+  const act = { taps: 0, scrolled: 0, away: 0, awayMs: 0, attention: {} };
+  let replaying = false, lastTouch = -1e9, lastMove = 0, lastScrollRec = 0, lastY = scrollY, hiddenAt = 0;
+  const push = e => { if (!replaying && rec.length < 30000) rec.push(e); };
+
+  function onTouch(type) {
+    return ev => {
+      if (replaying) return;
+      const t = ev.touches[0] || ev.changedTouches[0];
+      if (!t) return;
+      lastTouch = now();
+      if (type === "p" && lastTouch - lastMove < 30) return;
+      if (type === "p") lastMove = lastTouch;
+      if (type === "d") act.taps++;
+      push({ t: lastTouch, k: type, x: t.clientX, y: t.clientY });
+    };
+  }
+  addEventListener("touchstart", onTouch("d"), { passive: true, capture: true });
+  addEventListener("touchmove", onTouch("p"), { passive: true, capture: true });
+  addEventListener("touchend", onTouch("u"), { passive: true, capture: true });
+  function onMouse(type) {
+    return ev => {
+      const t = now();
+      if (replaying || t - lastTouch < 800) return;  // dokunmadan türetilen sahte fare olayları
+      if (type === "p" && t - lastMove < 30) return;
+      if (type === "p") lastMove = t;
+      if (type === "d") act.taps++;
+      push({ t, k: type, x: ev.clientX, y: ev.clientY });
+    };
+  }
+  addEventListener("mousedown", onMouse("d"), true);
+  addEventListener("mousemove", onMouse("p"), true);
+  addEventListener("mouseup", onMouse("u"), true);
+  addEventListener("scroll", () => {
+    if (replaying) return;
+    act.scrolled += Math.abs(scrollY - lastY); lastY = scrollY;
+    const t = now();
+    if (t - lastScrollRec < 50) return;
+    lastScrollRec = t;
+    push({ t, k: "s", y: scrollY });
+  }, { passive: true });
+  document.addEventListener("visibilitychange", () => {
+    if (replaying) return;
+    // Yalnızca geri dönüşte say: sekmeyi kapatmak ya da yenilemek de "hidden" üretir
+    if (document.hidden) { hiddenAt = now(); push({ t: hiddenAt, k: "h" }); }
+    else if (hiddenAt) { act.away++; act.awayMs += now() - hiddenAt; push({ t: now(), k: "v", y: scrollY }); event_("away"); }
+  });
+  // Ekranın ortasında hangi satır duruyor? Dikkat haritası.
+  setInterval(() => {
+    if (replaying || document.hidden) return;
+    const el = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+    const a = el && el.closest("[data-att]");
+    if (a && !a.closest("#replay-sec")) act.attention[a.dataset.att] = (act.attention[a.dataset.att] || 0) + 250;
+  }, 250);
+
+  // ---------------------------------------------------------------------------
+  // Sunucuya giden tek şeyler: anonim sayım için sınırlı değerler ve olay adları.
+  // ---------------------------------------------------------------------------
+  let hitDone;
+  const hitReady = new Promise(r => { hitDone = r; });
+  const sentEvents = new Set();
+  let visitorId = "";
+
+  async function post(url, payload) {
+    for (let i = 0; i < 4; i++) {
+      try {
+        const r = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          keepalive: true,
+        });
+        if (r.status !== 429) return r.ok;
+      } catch (e) {}
+      await wait(2000 * (i + 1) + Math.random() * 2000);
+    }
+    return false;
+  }
+  async function event_(name) {
+    if (sentEvents.has(name)) return;
+    sentEvents.add(name);
+    await hitReady;
+    post("/api/event", { id: visitorId, e: name });
+  }
+
+  // Rastgele kimlik + ziyaret sayısı. Çerezsiz takibin ne kadar kolay olduğunu göstermek için.
+  function visitor() {
+    const make = () => Array.from(crypto.getRandomValues(new Uint32Array(3)), n => n.toString(36).padStart(7, "0")).join("");
+    try {
+      let id = localStorage.getItem("s101id");
+      if (!id || !/^[a-z0-9]{8,40}$/.test(id)) { id = make(); localStorage.setItem("s101id", id); }
+      const visits = (parseInt(localStorage.getItem("s101n"), 10) || 0) + 1;
+      localStorage.setItem("s101n", String(visits));
+      return { id, visits };
+    } catch (e) { return { id: make(), visits: 0 }; }
+  }
+
+  // Portre CSS piksel boyutu -> olası iPhone modelleri ve segmenti
+  const IPHONES = {
+    "375x667": ["iPhone SE / 8", "eski"],
+    "375x812": ["iPhone X / XS / 11 Pro / 12 mini / 13 mini", "eski"],
+    "414x896": ["iPhone XR / 11 / 11 Pro Max", "eski"],
+    "390x844": ["iPhone 12 / 13 / 14 / 16e", "orta"],
+    "428x926": ["iPhone 12 Pro Max / 13 Pro Max / 14 Plus", "orta"],
+    "393x852": ["iPhone 14 Pro / 15 / 15 Pro / 16", "üst"],
+    "430x932": ["iPhone 14 Pro Max / 15 Plus / 15 Pro Max / 16 Plus", "üst"],
+    "402x874": ["iPhone 16 Pro / 17 / 17 Pro", "üst"],
+    "420x912": ["iPhone Air", "üst"],
+    "440x956": ["iPhone 16 Pro Max / 17 Pro Max", "üst"],
+  };
+  const BRANDS = [
+    [/SM-|Samsung|Galaxy/i, "Samsung"],
+    [/HONOR/i, "Honor"],
+    [/HUAWEI/i, "Huawei"],
+    [/OnePlus/i, "OnePlus"],
+    [/Redmi|Xiaomi|POCO|\b\d{5}[A-Z0-9]{2,}\b/i, "Xiaomi"],
+    [/Pixel/i, "Google"],
+    [/CPH\d|OPPO/i, "Oppo"],
+    [/RMX\d|realme/i, "Realme"],
+    [/vivo|\bV2\d{3}/i, "Vivo"],
+    [/TECNO/i, "Tecno"],
+  ];
+
+  async function device() {
+    let model = "", platformVersion = "";
+    if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+      try {
+        const h = await navigator.userAgentData.getHighEntropyValues(["model", "platformVersion"]);
+        model = h.model || ""; platformVersion = h.platformVersion || "";
+      } catch (e) {}
+    }
+    let os = "Diğer", osv = "", osvSure = false, brand = "Diğer", name = "", code = "", tier = "";
+    const isIpad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    if (/iPhone|iPod/.test(ua) || isIpad) {
+      os = "iOS"; brand = "Apple"; osvSure = true;
+      const m = ua.match(/OS (\d+)[._](\d+)/); if (m) osv = m[1] + "." + m[2];
+      const sv = ua.match(/Version\/(\d+(?:\.\d+)?)/); if (sv && +sv[1] >= 26) osv = sv[1];
+      if (isIpad) name = "iPad";
+      else {
+        const key = Math.min(screen.width, screen.height) + "x" + Math.max(screen.width, screen.height);
+        name = IPHONES[key] ? IPHONES[key][0] + " (ekran boyutundan tahmin)" : "iPhone";
+        tier = IPHONES[key] ? IPHONES[key][1] : "";
+      }
+    } else if (/Android/.test(ua)) {
+      os = "Android";
+      // Chrome'un kısaltılmış UA'sı sürümü hep "10" gösterir; gerçeği UA-CH'den gelir
+      const uaVer = (ua.match(/Android (\d+(?:\.\d+)?)/) || [])[1] || "";
+      osv = platformVersion || uaVer;
+      osvSure = !!platformVersion || !/Android 10; K\)/.test(ua);
+      let fromUa = ((ua.match(/Android[^;)]*;\s*([^;)]+)/) || [])[1] || "").replace(/\s*Build\/.*$/, "").trim();
+      if (/^(K|Mobile|Tablet|wv|[a-z]{2}(-[A-Z]{2})?)$/.test(fromUa)) fromUa = "";
+      code = (model || fromUa).trim();
+      brand = "Diğer Android";
+      for (const [re, b] of BRANDS) if (re.test(code + " " + ua)) { brand = b; break; }
+      name = code ? (code.toLowerCase().startsWith(brand.toLowerCase()) || brand === "Diğer Android" ? code : brand + " " + code)
+                  : (brand === "Diğer Android" ? "Android telefon" : brand);
+      if (/SM-[SF]\d|Pixel \d+ Pro|Pixel Fold/i.test(code)) tier = "üst";
+      else if (/SM-A[5-7]\d|SM-M[3-5]\d|Pixel/i.test(code)) tier = "orta";
+      else if (/SM-[AM][0-3]\d|SM-E|Redmi|POCO|TECNO|RMX/i.test(code + " " + name)) tier = "giriş";
+    } else if (/Windows/.test(ua)) {
+      os = "Windows"; brand = "Bilgisayar"; name = "Bilgisayar";
+      if (platformVersion) osv = parseInt(platformVersion, 10) >= 13 ? "11" : "10";
+    } else if (/Mac OS X/.test(ua)) {
+      os = "macOS"; brand = "Bilgisayar"; name = "Mac";
+    } else if (/Linux/.test(ua)) {
+      os = "Linux"; brand = "Bilgisayar"; name = "Bilgisayar";
+    }
+    const major = parseInt(osv, 10);
+    const outdated = osvSure && major > 0 && ((os === "Android" && major <= 11) || (os === "iOS" && major < 18));
+    return { os, osv, brand, name, tier, outdated };
+  }
+
+  function browser() {
+    if (/Instagram/.test(ua)) return "Instagram içi tarayıcı";
+    if (/FBAN|FBAV/.test(ua)) return "Facebook içi tarayıcı";
+    if (/musical_ly|TikTok|BytedanceWebview/i.test(ua)) return "TikTok içi tarayıcı";
+    const tests = [
+      [/SamsungBrowser\/(\d+)/, "Samsung Internet"],
+      [/EdgA?\/(\d+)|Edg\/(\d+)/, "Edge"],
+      [/OPR\/(\d+)/, "Opera"],
+      [/CriOS\/(\d+)/, "Chrome"],
+      [/FxiOS\/(\d+)|Firefox\/(\d+)/, "Firefox"],
+      [/Chrome\/(\d+)/, "Chrome"],
+      [/Version\/(\d+).*Safari/, "Safari"],
+    ];
+    for (const [re, label] of tests) {
+      const m = ua.match(re);
+      if (m) return label + " " + (m[1] || m[2]);
+    }
+    return "Bilinmiyor";
+  }
+
+  function gpu() {
+    try {
+      const gl = document.createElement("canvas").getContext("webgl");
+      if (!gl) return "";
+      const ext = gl.getExtension("WEBGL_debug_renderer_info");
+      const r = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+      return String(r || "").replace(/^ANGLE \((.*)\)$/, "$1").replace(/,\s*(OpenGL|Direct3D|Vulkan|D3D).*$/i, "").trim();
+    } catch (e) { return ""; }
+  }
+
+  function canvasHash() {
+    try {
+      const c = document.createElement("canvas");
+      c.width = 240; c.height = 60;
+      const x = c.getContext("2d");
+      x.textBaseline = "top";
+      x.font = "16px Arial";
+      x.fillStyle = "#f60"; x.fillRect(100, 1, 62, 20);
+      x.fillStyle = "#069"; x.fillText("Siber101 ğüşiöç 🧾", 2, 15);
+      x.fillStyle = "rgba(102,204,0,.7)"; x.fillText("Siber101 ğüşiöç 🧾", 4, 17);
+      return c.toDataURL();
+    } catch (e) { return ""; }
+  }
+
+  async function fingerprint(parts) {
+    try {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(parts.join("|")));
+      return Array.from(new Uint8Array(buf).slice(0, 8), b => b.toString(16).padStart(2, "0")).join("");
+    } catch (e) { return ""; }
+  }
+
+  function countryName(code) {
+    try { return code && code.length === 2 ? new Intl.DisplayNames(["tr"], { type: "region" }).of(code) : code; }
+    catch (e) { return code; }
+  }
+
+  async function battery() {
+    try {
+      if (!navigator.getBattery) return null;
+      const b = await navigator.getBattery();
+      return { level: Math.round(b.level * 100), charging: b.charging };
+    } catch (e) { return null; }
+  }
+
+  // Reklam engelleyici: EasyList'te gerçekten bulunan genel kurallara uyan yemler.
+  // (Eski "adsbox", "/ads.js" gibi klasik yemler artık listede yok, işe yaramıyor.)
+  const BAIT_ELEMENTS = [["class", "ad-slot"], ["class", "ad_unit"], ["class", "sponsored-ad"], ["id", "AdContainerTop"], ["id", "AdBillboard"]];
+  const BAIT_SCRIPTS = ["/adengine.js", "/admanager.js", "/ad_header.js"];
+  async function adblock() {
+    const baits = BAIT_ELEMENTS.map(([attr, name]) => {
+      const el = document.createElement("div");
+      el.setAttribute(attr, name);
+      el.style.cssText = "position:absolute;left:-9999px;top:-9999px;width:10px;height:10px;";
+      el.innerHTML = "&nbsp;";
+      document.body.appendChild(el);
+      return el;
+    });
+    window.__s101ads = {};
+    const scripts = Promise.all(BAIT_SCRIPTS.map(src => new Promise(ok => {
+      const s = document.createElement("script");
+      s.src = src;
+      s.onload = () => ok(!window.__s101ads[src]);  // yüklendi ama çalışmadıysa da engellenmiştir
+      s.onerror = () => ok(true);
+      document.head.appendChild(s);
+      setTimeout(() => ok(true), 3000);
+    })));
+    const hidden = () => baits.some(el => !el.offsetHeight || getComputedStyle(el).display === "none");
+    // Eklentiler sonradan eklenen elemanları gecikmeyle gizler; bir süre gözle
+    let cosmetic = false;
+    for (let i = 0; i < 10 && !cosmetic; i++) { await wait(200); cosmetic = hidden(); }
+    const blocked = (await scripts).some(Boolean);
+    baits.forEach(el => el.remove());
+    return cosmetic || blocked;
+  }
+
+  function row(k, v, cls) {
+    const el = document.createElement("div");
+    el.className = "row" + (String(v).length > 22 ? " wide" : "") + (cls ? " " + cls : "");
+    el.dataset.att = k;
+    el.innerHTML = '<span class="k"></span><span class="dots"></span><span class="v"></span>';
+    el.children[0].textContent = k;
+    el.children[2].textContent = v;
+    return el;
+  }
+  function setRows(container, rows, cls) {
+    container.textContent = "";
+    for (const [k, v] of rows) if (v) container.appendChild(row(k, v, cls));
+  }
+  async function printRows(container, rows, cls) {
+    container.textContent = "";
+    for (let [k, v] of rows) {
+      v = await v;
+      if (!v) continue;
+      container.appendChild(row(k, v, cls));
+      if (!reduce) await wait(160);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Profil çıkarımı: bir veri brokerının ham veriden “etiket” üretmesi gibi
+  // ---------------------------------------------------------------------------
+  function profile(ctx) {
+    const { dev, bat, me, v, ads, br } = ctx;
+    const g = [];
+    const h = new Date().getHours();
+    const TIER = {
+      "üst": "yüksek → pahalı ürünler ve oteller öne çıkarılır",
+      "orta": "orta → taksit ve indirim reklamları",
+      "giriş": "bütçe odaklı → “en ucuz” kampanyaları",
+      "eski": "eski cihaz → “telefonunu yenile” kampanyalarının hedefi",
+    };
+    if (dev.tier) g.push(["Alım gücü", TIER[dev.tier]]);
+    if (bat && bat.level < 20 && !bat.charging) g.push(["Ruh hâli", "şarjın %" + bat.level + " → acelesi var, pazarlık etmez"]);
+    else if (bat && bat.charging) g.push(["Konum tipi", "şarjda → prize yakın, sabit bir yerdesin"]);
+    if (h >= 23 || h < 5) g.push(["Alışkanlık", "saat " + h + " sularında aktif → gece kuşu, dürtüsel alışverişe açık"]);
+    if (/içi tarayıcı/.test(br)) g.push(["Kaynak", br.replace(" içi tarayıcı", "") + "'dan geldin → sosyal medya ağırlıklı kullanıcı"]);
+    if (/ULAKNET/.test(me.isp || "")) g.push(["Meslek", "üniversite ağındasın → öğrenci, bütçe ve staj ilanları"]);
+    else if (/Turkcell|Vodafone|Türk Telekom/.test(me.isp || "")) g.push(["Abonelik", me.isp.replace(/ \(.*/, "") + " müşterisi → rakip operatörün “geçiş” kampanyası"]);
+    if ((navigator.languages || []).some(l => /^en/i.test(l))) g.push(["Dil", "İngilizce de biliyor → yurt dışı eğitim ve seyahat reklamları"]);
+    if (dark) g.push(["Kullanım", "karanlık mod → ekran başında uzun ve geç saatlerde"]);
+    if (v.visits > 1) g.push(["Takip", v.visits + ". gelişin → yeniden hedefleme (retargeting) listesine eklendin"]);
+    if (!ads) g.push(["Reklam", "engelleyicin yok → bütün izleyiciler serbestçe çalışıyor"]);
+    if (dev.outdated) g.push(["Güvenlik", dev.os + " " + dev.osv + " → güncelleme almıyor, bilinen açıklar kapanmamış olabilir"]);
+    return g;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Android sensörleri (izin gerektirmez). iPhone'da bölüm hiç açılmaz.
+  // ---------------------------------------------------------------------------
+  // Hemen dinlemeye başlar; show() çağrılınca veri geldiyse bölümü açar.
+  function listenSensors() {
+    let ori = null, got = false;
+    const mags = [];
+    addEventListener("deviceorientation", e => { if (e.beta != null) { ori = e; got = true; } });
+    addEventListener("devicemotion", e => {
+      const a = e.accelerationIncludingGravity;
+      if (!a || a.x == null) return;
+      got = true;
+      const t = performance.now();
+      mags.push([t, Math.hypot(a.x, a.y, a.z)]);
+      while (mags.length && mags[0][0] < t - 2000) mags.shift();
+    });
+    const show = async () => {
+      for (let i = 0; i < 10 && !got; i++) await wait(100);
+      if (!got) return;
+      $("sensors").hidden = false;
+      event_("sensors");
+      const box = $("sensor-rows");
+      const tick = () => {
+        const rows = [];
+        if (ori) {
+          const b = Math.round(ori.beta), gm = Math.round(ori.gamma);
+          rows.push(["Eğim", b + "° öne, " + Math.abs(gm) + "° " + (gm >= 0 ? "sağa" : "sola")]);
+          let pose;
+          if (Math.abs(b) < 12 && Math.abs(gm) < 12) pose = "ekran yukarı, düz duruyor (masada ya da kucakta)";
+          else if (b < 0) pose = "ekran aşağı bakıyor, uzanıyor olabilirsin";
+          else if (b < 45) pose = "hafif eğik → oturuyorsun, telefon kucağına yakın";
+          else if (b < 80) pose = "dik → telefonu yüz hizasında tutuyorsun";
+          else pose = "neredeyse dikey → ayakta olabilirsin";
+          rows.push(["Duruş", pose]);
+        }
+        if (mags.length > 10) {
+          const mean = mags.reduce((s, m) => s + m[1], 0) / mags.length;
+          const sd = Math.sqrt(mags.reduce((s, m) => s + (m[1] - mean) ** 2, 0) / mags.length);
+          let motion;
+          if (sd < 0.04) motion = "tamamen hareketsiz → telefon bir yere bırakılmış";
+          else if (sd < 0.3) motion = "elinde, sabit → elin hafifçe titriyor (" + sd.toFixed(2) + ")";
+          else if (sd < 1.5) motion = "elinde, hareket ettiriyorsun";
+          else motion = "sert hareket → yürüyor ya da sallıyorsun";
+          rows.push(["Hareket", motion]);
+        }
+        setRows(box, rows);
+      };
+      tick();
+      setInterval(tick, 300);
+    };
+    return show;
+  }
+
+  // ---------------------------------------------------------------------------
+  // "Yazdın ama göndermedin" deneyi. Metin yalnızca bu ekranda gösterilir.
+  // ---------------------------------------------------------------------------
+  function startExperiment() {
+    const box = $("box"), hist = [];
+    let prev = "", maxLen = 0, longest = "", idle = null, revealed = false, sent = false;
+
+    // Her karakteri yazıldığı yerde tutar; silinenler üstü çizili olarak yerinde kalır
+    function tokens() {
+      const chars = [];
+      let p = "";
+      for (const h of hist) {
+        const v = h.v;
+        let i = 0; while (i < p.length && i < v.length && p[i] === v[i]) i++;
+        let j = 0; while (j < p.length - i && j < v.length - i && p[p.length - 1 - j] === v[v.length - 1 - j]) j++;
+        const removed = p.length - j - i, added = v.slice(i, v.length - j);
+        const alive = [];
+        chars.forEach((c, n) => { if (!c.dead) alive.push(n); });
+        for (let k = i; k < i + removed; k++) chars[alive[k]].dead = true;
+        let at = i + removed > 0 ? alive[i + removed - 1] + 1 : 0;
+        while (at < chars.length && chars[at].dead) at++;
+        const auto = added.length > 3 && h.type === "insertReplacementText";
+        chars.splice(at, 0, ...Array.from(added, c => ({ c, dead: false, auto })));
+        p = v;
+      }
+      const out = [];
+      for (const c of chars) {
+        const kind = c.dead ? "del" : c.auto ? "auto" : "add";
+        const last = out[out.length - 1];
+        if (last && last.kind === kind) last.text += c.c; else out.push({ kind, text: c.c });
+      }
+      return out;
+    }
+
+    function render() {
+      const tl = $("tl");
+      tl.textContent = "";
+      for (const tk of tokens()) {
+        const el = document.createElement(tk.kind === "del" ? "del" : tk.kind === "auto" ? "mark" : "span");
+        el.textContent = tk.text;
+        tl.appendChild(el);
+      }
+      const empty = !box.value;
+      $("leak-title").textContent = sent
+        ? "Gönder'e bastın. Basmasan da her harfi görmüştük:"
+        : empty ? "Sildin. Ama sayfa her harfi çoktan gördü:" : "Gönder'e basmadın. Ama sayfa her harfi gördü:";
+      let added = 0, deleted = 0, pause = 0, pauseAt = "";
+      for (const tk of tokens()) tk.kind === "del" ? deleted += tk.text.length : added += tk.text.length;
+      added += deleted;  // silinenler de bir zamanlar yazılmıştı
+      for (let i = 1; i < hist.length; i++) {
+        const gap = hist[i].t - hist[i - 1].t;
+        if (gap > pause) { pause = gap; pauseAt = hist[i - 1].v; }
+      }
+      const span = hist.length > 1 ? (hist[hist.length - 1].t - hist[0].t) / 1000 : 0;
+      setRows($("leak-rows"), [
+        ["Yazdığın en uzun hâl", longest],
+        ["Şu an kutuda", box.value || "(boş)"],
+        ["Yazılan / silinen", added + " / " + deleted + " karakter"],
+        ["Yazma hızın", span > 0.5 ? (added / span).toFixed(1).replace(".", ",") + " karakter/sn" : ""],
+        ["En uzun duraksaman", pause > 800 && pauseAt ? "“" + pauseAt + "” yazdıktan sonra " + (pause / 1000).toFixed(1).replace(".", ",") + " sn" : ""],
+      ]);
+    }
+
+    function reveal() {
+      if (!hist.length) return;
+      revealed = true;
+      $("leak").hidden = false;
+      render();
+      if (!box.value && maxLen >= 3) event_("deleted");
+    }
+
+    box.addEventListener("input", ev => {
+      const v = box.value;
+      if (v === prev) return;
+      hist.push({ t: now(), v, type: ev.inputType || "" });
+      push({ t: now(), k: "i", v });
+      prev = v;
+      if (v.length > maxLen) { maxLen = v.length; longest = v; }
+      if (v) event_("typed");
+      if (!v && maxLen >= 3 && revealed) event_("deleted");
+      if (revealed) render();
+      clearTimeout(idle);
+      idle = setTimeout(reveal, 2500);
+    });
+    box.addEventListener("blur", () => { if (hist.length) { clearTimeout(idle); reveal(); } });
+    $("form").addEventListener("submit", ev => {
+      ev.preventDefault();
+      sent = true;
+      event_("sent");
+      clearTimeout(idle);
+      reveal();
+      box.blur();
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Tekrar oynatma: sayfa, kaydettiği hareketleri kendi üzerinde yeniden yapar.
+  // ---------------------------------------------------------------------------
+  function startReplaySection() {
+    $("replay-sec").hidden = false;
+    const update = () => {
+      const top = Object.entries(act.attention).sort((a, b) => b[1] - a[1])[0];
+      setRows($("replay-rows"), [
+        ["Sayfada geçen süre", fmt(now())],
+        ["Dokunma", act.taps + " kez"],
+        ["Kaydırma", (act.scrolled / innerHeight).toFixed(1).replace(".", ",") + " ekran boyu"],
+        ["Başka uygulamaya geçiş", act.away ? act.away + " kez, toplam " + fmt(act.awayMs) : "henüz yok"],
+        ["En uzun baktığın yer", top ? "“" + top[0] + "” · " + fmt(top[1]) : ""],
+      ]);
+    };
+    update();
+    setInterval(() => { if (!replaying) update(); }, 1000);
+    $("replay").addEventListener("click", play);
+  }
+
+  let stopReplay = null;
+  function play() {
+    if (replaying || !rec.length) return;
+    const events = rec.slice();
+    const endT = now();
+    // Uzun boşlukları kısalt, üzerlerine açıklama yaz
+    let rt = 0, lastT = 0;
+    const frames = [];
+    for (const e of events) {
+      const gap = e.t - lastT;
+      if (gap > 1500) {
+        const text = e.k === "v" ? "📱 Başka uygulamadaydın (" + fmt(gap) + ")" : "⏸ " + fmt(gap) + " hiçbir şey yapmadın, sadece okudun";
+        frames.push({ rt, k: "c", text });
+        rt += 900;
+      } else rt += gap;
+      frames.push({ ...e, rt });
+      lastT = e.t;
+    }
+    const speed = Math.max(1, rt / 45000);
+    const ghost = $("ghost"), finger = $("finger"), cap = $("cap"), box = $("box");
+    const keepY = scrollY, keepVal = box.value;
+    replaying = true;
+    ghost.hidden = false;
+    finger.hidden = true;
+    cap.hidden = true;
+    box.value = "";
+    scrollTo(0, 0);
+    let i = 0, capUntil = 0;
+    const start = performance.now();
+    let raf;
+    const step = () => {
+      const t = (performance.now() - start) * speed;
+      while (i < frames.length && frames[i].rt <= t) {
+        const f = frames[i++];
+        if (f.k === "p" || f.k === "d" || f.k === "u") {
+          finger.hidden = false;
+          finger.style.left = f.x + "px"; finger.style.top = f.y + "px";
+          if (f.k === "d") finger.classList.add("down");
+          if (f.k === "u") finger.classList.remove("down");
+        } else if (f.k === "s" || f.k === "v") {
+          scrollTo(0, f.y);
+        } else if (f.k === "i") {
+          box.value = f.v;
+        } else if (f.k === "h") {
+          cap.textContent = "📱 Burada sayfadan çıktın"; cap.hidden = false; capUntil = t + 1200 * speed;
+        } else if (f.k === "c") {
+          cap.textContent = f.text; cap.hidden = false; capUntil = t + 1400 * speed;
+        }
+      }
+      if (capUntil && t > capUntil) { cap.hidden = true; capUntil = 0; }
+      if (i < frames.length) raf = requestAnimationFrame(step);
+      else setTimeout(finish, 800);
+    };
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      cancelAnimationFrame(raf);
+      ghost.hidden = true; finger.hidden = true;
+      box.value = keepVal;
+      scrollTo(0, keepY);
+      // Geri kaydırmanın ürettiği scroll olayı kayda girmesin
+      setTimeout(() => { lastY = scrollY; replaying = false; }, 150);
+      event_("replayed");
+      $("replay").textContent = "▶ Tekrar izle (" + fmt(endT) + "'lik kayıt)";
+    };
+    stopReplay = finish;
+    ghost.onclick = () => stopReplay && stopReplay();
+    raf = requestAnimationFrame(step);
+  }
+
+  // ---------------------------------------------------------------------------
+  (async () => {
+    const adsP = adblock().catch(() => false);  // fişi bekletmesin; satırına gelince hazır olur
+    const showSensors = /Android/.test(ua) ? listenSensors() : null;
+    const [me, dev, bat] = await Promise.all([
+      fetch("/api/me").then(r => r.json()).catch(() => ({})),
+      device(),
+      battery(),
+    ]);
+    const place = [me.city, me.region && me.region !== me.city ? me.region : "", countryName(me.country)].filter(Boolean).join(", ");
+    const conn = navigator.connection && navigator.connection.effectiveType;
+    const cores = navigator.hardwareConcurrency;
+    const ram = navigator.deviceMemory;
+    const g = gpu();
+    const br = browser();
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const v = visitor();
+    visitorId = v.id;
+    // Sıra ve içerik değişirse parmak izi de değişir; tanı modu aynı parçaları kullanır
+    const fpParts = [
+      ["Tarayıcı kimliği", ua], ["Dil", navigator.language], ["Diller", (navigator.languages || []).join(",")],
+      ["Saat dilimi", tz], ["Ekran genişliği", screen.width], ["Ekran yüksekliği", screen.height],
+      ["Renk derinliği", screen.colorDepth], ["Piksel oranı", devicePixelRatio], ["Çekirdek", cores],
+      ["Bellek", ram], ["Dokunma noktası", navigator.maxTouchPoints], ["Grafik çipi", g], ["Canvas çizimi", canvasHash()],
+    ];
+    const fp = await fingerprint(fpParts.map(p => p[1]));
+    // Adres sonuna #detay eklenirse her parçanın ayrı özeti gösterilir (gizli sekme karşılaştırması için)
+    const detail = location.hash === "#detay"
+      ? await Promise.all(fpParts.map(async ([k, val]) => {
+          const h = (await fingerprint([val])).slice(0, 6);
+          const raw = String(val);
+          return ["· " + k, raw.length <= 24 ? raw + " · " + h : h];
+        }))
+      : [];
+
+    post("/api/hit", { id: v.id, os: dev.os, brand: dev.brand, battery: bat ? bat.level : null, dark, fp }).then(hitDone);
+    if (v.visits > 1) event_("returning");
+    if (dev.outdated) event_("outdated");
+    if (dev.tier === "üst") event_("premium");
+
+    await printRows($("list"), [
+      ["IP adresin", me.ip],
+      ["Konum", place],
+      ["İnternet sağlayıcı", me.isp && me.isp !== "Bilinmiyor" ? me.isp : ""],
+      ["Cihaz", dev.name],
+      ["Sistem", dev.os !== "Diğer" ? (dev.os + " " + dev.osv).trim() : ""],
+      ["Tarayıcı", br],
+      ["Ekran", screen.width + "×" + screen.height + " @" + (Math.round(devicePixelRatio * 100) / 100) + "x"],
+      ["Grafik çipi", g],
+      ["İşlemci", cores ? cores + " çekirdek" : ""],
+      ["Bellek", ram ? "en az " + ram + " GB" : ""],
+      ["Pil", bat ? "%" + bat.level + (bat.charging ? ", şarjda" : ", şarjda değil") : ""],
+      ["Dil", navigator.language],
+      ["Saat dilimi", tz],
+      ["Tema", dark ? "karanlık mod" : "açık mod"],
+      ["Bağlantı", conn ? conn.toUpperCase() : ""],
+      ["Reklam engelleyici", adsP.then(ads => ads ? "var (bazı izleyiciler engellendi)" : "görünmüyor")],
+      ["Ziyaret", v.visits > 1 ? v.visits + ". gelişin (seni hatırladık)" : v.visits === 1 ? "ilk gelişin (artık tanıyoruz)" : ""],
+      ["Parmak izi", fp ? fp.match(/.{4}/g).join(" ") : ""],
+      ...detail,
+    ]);
+    $("stamp").classList.add("on");
+    const ads = await adsP;
+    if (!ads) event_("no_adblock");
+    await wait(reduce ? 0 : 600);
+
+    const guesses = profile({ dev, bat, me, v, ads, br });
+    if (guesses.length) {
+      $("profile").hidden = false;
+      await printRows($("guesses"), guesses, "wide guess");
+    }
+    if (showSensors && dev.os === "Android") await showSensors();
+    $("experiment").hidden = false;
+    startExperiment();
+    startReplaySection();
+  })();
+}
+</script>
+</body>
+</html>
